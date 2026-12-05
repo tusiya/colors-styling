@@ -162,7 +162,13 @@ function matches(color1, color2, criterion) {
     const p2 = getColorProperties(color2);
 
     if (criterion === "temperature") {
-        return getTemperature(color1) === getTemperature(color2);
+
+        const t1 = getTemperature(color1);
+        const t2 = getTemperature(color2);
+
+        return t1 === "neutral" ||
+               t2 === "neutral" ||
+               t1 === t2;
     }
 
     if (criterion === "lightness") {
@@ -336,11 +342,101 @@ function renderSecondSuggestions() {
             secondPicker.value = color;
             secondHex.value = color;
             secondPreview.style.backgroundColor = color;
+
+            updateSecondStatus();
         });
 
         container.appendChild(item);
     });
 }
+
+
+// ---------- CLOSEST ACCEPTABLE SECOND COLOURS ----------
+
+function generateClosestSecondSuggestions(inputColor, count = 8) {
+
+    const candidates = new Set();
+
+    for (let i = 0; i < 8000; i++) {
+
+        const candidate = randomColor();
+
+        if (candidate === inputColor) continue;
+        if (candidate === firstColor) continue;
+
+        if (matchingCriteria(firstColor, candidate).length > 0) {
+            candidates.add(candidate);
+        }
+    }
+
+    return [...candidates]
+        .sort((a, b) =>
+            colorDistance(a, inputColor) -
+            colorDistance(b, inputColor)
+        )
+        .slice(0, count);
+}
+
+
+// ---------- SECOND COLOUR LIVE CHECK ----------
+
+function updateSecondStatus() {
+
+    const color = secondHex.value.trim().toUpperCase();
+
+    const status = document.getElementById("secondMatchStatus");
+    const heading = document.getElementById("secondClosestHeading");
+    const container = document.getElementById("secondClosestSuggestions");
+
+    heading.classList.add("hidden");
+    container.classList.add("hidden");
+    container.innerHTML = "";
+
+    if (!validHex(color)) {
+        status.textContent = "Enter a valid HEX colour.";
+        status.className = "match-status invalid";
+        return;
+    }
+
+    if (color === firstColor) {
+        status.textContent = "This is already your first colour.";
+        status.className = "match-status invalid";
+        return;
+    }
+
+    if (matchingCriteria(firstColor, color).length > 0) {
+        status.textContent = "✓ This colour is acceptable!";
+        status.className = "match-status valid";
+        return;
+    }
+
+    status.textContent = "✕ This colour doesn't match any criteria.";
+    status.className = "match-status invalid";
+
+    const suggestions = generateClosestSecondSuggestions(color);
+
+    if (suggestions.length === 0) return;
+
+    heading.classList.remove("hidden");
+    container.classList.remove("hidden");
+
+    suggestions.forEach(suggestion => {
+
+        const item = createSuggestion(suggestion, () => {
+
+            secondPicker.value = suggestion;
+            secondHex.value = suggestion;
+            secondPreview.style.backgroundColor = suggestion;
+
+            updateSecondStatus();
+        });
+
+        container.appendChild(item);
+    });
+}
+
+secondPicker.addEventListener("input", updateSecondStatus);
+secondHex.addEventListener("input", updateSecondStatus);
 
 
 // ---------- PALETTE SUGGESTIONS ----------
@@ -730,6 +826,7 @@ document.getElementById("confirmFirst").addEventListener("click", () => {
     document.getElementById("secondSection").classList.remove("hidden");
 
     renderSecondSuggestions();
+    updateSecondStatus();
 });
 
 
@@ -751,6 +848,7 @@ document.getElementById("confirmSecond").addEventListener("click", () => {
             "These colours don't share any of our criteria. " +
             "Try another colour!"
         );
+        updateSecondStatus();
         return;
     }
 
