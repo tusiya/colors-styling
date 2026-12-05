@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Colour Palette Generator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main>
+        <h1>Colour Palette Generator</h1>
+        <p>Build your own colour palette through colour relationships.</p>
+
+        <section id="startSection">
+            <h2>Choose your first colour</h2>
+
+            <div class="picker">
+                <input type="color" id="colorPicker" value="#292A2C">
+                <input type="text" id="hexInput" value="#292A2C" maxlength="7">
+            </div>
+
+            <div id="colorPreview"></div>
+
+            <h3>Random colour suggestions</h3>
+            <div id="firstSuggestions" class="suggestions"></div>
+
+            <button id="confirmFirst">Confirm first colour</button>
+        </section>
+
+        <section id="secondSection" class="hidden">
+            <h2>Choose your second colour</h2>
+
+            <div id="firstColorDisplay">
+                <p>Your first colour:</p>
+                <div id="firstColorSwatch"></div>
+                <span id="firstColorHex"></span>
+            </div>
+
+            <p>
+                These suggestions match exactly two of the three criteria.
+                You can also choose your own colour!
+            </p>
+
+            <div id="secondSuggestions" class="suggestions"></div>
+
+            <h3>Or choose your own</h3>
+
+            <div class="picker">
+                <input type="color" id="secondPicker" value="#642D3D">
+                <input type="text" id="secondHex" value="#642D3D" maxlength="7">
+            </div>
+
+            <div id="secondPreview"></div>
+
+            <button id="confirmSecond">Confirm second colour</button>
+        </section>
+
+        <section id="resultsSection" class="hidden">
+            <h2>Your chosen colours</h2>
+            <div id="chosenColors" class="chosen-colors"></div>
+
+            <h2>Your palettes</h2>
+            <div id="palettes"></div>
+        </section>
+
+        <section id="finalPaletteSection" class="hidden">
+            <button id="backToPalettes">← Back to palettes</button>
+            <h2 id="finalPaletteTitle"></h2>
+            <div id="finalPaletteSwatches" class="final-palette-swatches"></div>
+        </section>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>
