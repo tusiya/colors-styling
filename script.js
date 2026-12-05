@@ -1,9 +1,11 @@
+
 const MAX_COLORS = 6;
 const SUGGESTION_COUNT = 35;
 const SECOND_SUGGESTION_COUNT = 35;
 
 const LIGHTNESS_TOLERANCE = 0.12;
 const SATURATION_TOLERANCE = 0.045;
+const MIN_HUE_DISTANCE = 10;
 
 const CRITERIA = ["temperature", "lightness", "saturation"];
 
@@ -137,6 +139,36 @@ function getHue(hex) {
 
 function sortByHue(colors) {
     return [...colors].sort((a, b) => getHue(a) - getHue(b));
+}
+
+
+// ---------- HUE CLASH CHECK ----------
+
+function hueDistance(color1, color2) {
+
+    const h1 = getHue(color1);
+    const h2 = getHue(color2);
+
+    const difference = Math.abs(h1 - h2);
+
+    return Math.min(difference, 360 - difference);
+}
+
+function hasClashingHue(candidate, chosenColors) {
+
+    // Neutral colours do not have a meaningful hue.
+    if (getTemperature(candidate) === "neutral") {
+        return false;
+    }
+
+    return chosenColors.some(color => {
+
+        if (getTemperature(color) === "neutral") {
+            return false;
+        }
+
+        return hueDistance(candidate, color) < MIN_HUE_DISTANCE;
+    });
 }
 
 
@@ -314,6 +346,8 @@ function generateSecondSuggestions(firstColor) {
 
         if (candidate === firstColor) continue;
 
+        if (hasClashingHue(candidate, [firstColor])) continue;
+
         const shared = matchingCriteria(firstColor, candidate);
 
         if (shared.length === 2) {
@@ -364,6 +398,8 @@ function generateClosestSecondSuggestions(inputColor, count = 8) {
         if (candidate === inputColor) continue;
         if (candidate === firstColor) continue;
 
+        if (hasClashingHue(candidate, [firstColor])) continue;
+
         if (matchingCriteria(firstColor, candidate).length > 0) {
             candidates.add(candidate);
         }
@@ -404,14 +440,17 @@ function updateSecondStatus() {
         return;
     }
 
-    if (matchingCriteria(firstColor, color).length > 0) {
+    if (hasClashingHue(color, [firstColor])) {
+        status.textContent = "✕ This colour is too close in hue to your first colour.";
+        status.className = "match-status invalid";
+    } else if (matchingCriteria(firstColor, color).length > 0) {
         status.textContent = "✓ This colour is acceptable!";
         status.className = "match-status valid";
         return;
+    } else {
+        status.textContent = "✕ This colour doesn't match any criteria.";
+        status.className = "match-status invalid";
     }
-
-    status.textContent = "✕ This colour doesn't match any criteria.";
-    status.className = "match-status invalid";
 
     const suggestions = generateClosestSecondSuggestions(color);
 
@@ -455,6 +494,8 @@ function generateSuggestions(palette, criterion) {
 
         if (palette.includes(candidate)) continue;
 
+        if (hasClashingHue(candidate, palette)) continue;
+
         if (matchesPalette(candidate, palette, criterion)) {
             suggestions.add(candidate);
         }
@@ -481,6 +522,8 @@ function generateClosestSuggestions(
 
         if (candidate === inputColor) continue;
         if (palette.includes(candidate)) continue;
+
+        if (hasClashingHue(candidate, palette)) continue;
 
         if (matchesPalette(candidate, palette, criterion)) {
             candidates.add(candidate);
@@ -578,15 +621,18 @@ function createPalettePicker(criterion, palette) {
             return;
         }
 
-        if (matchesPalette(color, palette, criterion)) {
+        if (hasClashingHue(color, palette)) {
+            status.textContent = "✕ This colour is too close in hue to an existing colour.";
+            status.className = "match-status invalid";
+        } else if (matchesPalette(color, palette, criterion)) {
             status.textContent = "✓ Matches all previous colours!";
             status.className = "match-status valid";
             return;
+        } else {
+            status.textContent =
+                "✕ Doesn't match every previous colour yet.";
+            status.className = "match-status invalid";
         }
-
-        status.textContent =
-            "✕ Doesn't match every previous colour yet.";
-        status.className = "match-status invalid";
 
         const suggestions = generateClosestSuggestions(
             color,
@@ -637,6 +683,11 @@ function createPalettePicker(criterion, palette) {
         const color = hexInput.value.trim().toUpperCase();
 
         if (!validHex(color)) {
+            updateStatus();
+            return;
+        }
+
+        if (hasClashingHue(color, palette)) {
             updateStatus();
             return;
         }
@@ -785,6 +836,11 @@ function addColor(criterion, color) {
 
     color = color.toUpperCase();
 
+    if (hasClashingHue(color, palette)) {
+        alert("This colour is too close in hue to an existing colour.");
+        return;
+    }
+
     if (!matchesPalette(color, palette, criterion)) {
         alert(
             "This colour does not match every colour " +
@@ -841,6 +897,12 @@ document.getElementById("confirmSecond").addEventListener("click", () => {
         return;
     }
 
+    if (hasClashingHue(secondColor, [firstColor])) {
+        alert("These colours are too close in hue. Try another colour!");
+        updateSecondStatus();
+        return;
+    }
+
     const shared = matchingCriteria(firstColor, secondColor);
 
     if (shared.length === 0) {
@@ -868,3 +930,4 @@ document.getElementById("confirmSecond").addEventListener("click", () => {
 // ---------- INITIALIZE ----------
 
 renderFirstSuggestions();
+
